@@ -1,6 +1,6 @@
 # ddev-pull-db
 
-Import the database of a server into your local DDEV project, using the variables of a GitHub environment. The dump is streamed over SSH straight into DDEV, so no dump file is stored on your machine. It runs on your machine and authenticates with your own SSH key. Nothing goes through GitHub Actions.
+Import the database of a server into your local DDEV project, using the variables of a GitHub environment. Works with Laravel and Craft CMS. The dump is downloaded over SSH to a temporary file, verified, imported and then deleted. It runs on your machine and authenticates with your own SSH key. Nothing goes through GitHub Actions.
 
 ## Install
 
@@ -25,11 +25,12 @@ A `ddev snapshot` named `pre-pull-<timestamp>` is taken first. To go back, run `
 
 1. `gh variable list` reads `SSH_HOST`, `SSH_USER`, `SSH_PORT` and `APP_PATH` from the repository and from `<ENVIRONMENT>`. Environment variables override repository ones.
 2. It takes a `ddev snapshot` of the local database.
-3. It connects over SSH, reads the `DB_*` values from `.env` in `APP_PATH`, and streams `mysqldump | gzip` into `ddev import-db`.
+3. It connects over SSH, reads the database credentials from `.env` in `APP_PATH` (Laravel `DB_*` or Craft CMS `CRAFT_DB_*`), and downloads `mysqldump | gzip` into a temporary file.
+4. If the download succeeded and the file passes `gzip -t`, it runs `ddev import-db`. Otherwise the local database stays unchanged.
 
 ## Requirements
 
 - DDEV v1.24 or newer
 - [GitHub CLI](https://cli.github.com) (`gh`), logged in, with access to the repository's environment variables
 - An SSH key authorized on the server
-- `mysqldump` on the server, and MySQL/MariaDB credentials in the server's `.env`
+- `mysqldump` on the server, and MySQL/MariaDB credentials in the server's `.env` (PostgreSQL is not supported)
